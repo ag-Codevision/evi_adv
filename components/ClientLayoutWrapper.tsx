@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 import LgpdConsentBanner from './LgpdConsentBanner';
+import GoogleAnalytics from './GoogleAnalytics';
 
 export default function ClientLayoutWrapper({
   topbar,
@@ -22,6 +23,9 @@ export default function ClientLayoutWrapper({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <GoogleAnalytics />
+      </Suspense>
       {!isAuthPage && topbar}
       {!isAuthPage && motion}
       {children}

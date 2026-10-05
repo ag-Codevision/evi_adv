@@ -54,6 +54,9 @@ export default function LgpdConsentBanner() {
         timestamp: new Date().toISOString(),
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('evi-lgpd-consent-updated', { detail: payload }));
+      }
     } catch {
       // fallback
     }

@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import Link from 'next/link';
 import EditableText from '@/components/admin/EditableText';
 import EditableLink from '@/components/admin/EditableLink';
+import { trackContactFormSubmit } from '@/lib/gtag';
 
 export default function ContatoPage() {
   const [formData, setFormData] = useState({
@@ -18,6 +19,13 @@ export default function ContatoPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Registra evento de conversão
+    trackContactFormSubmit({
+      assunto: formData.assunto,
+      tem_telefone: Boolean(formData.telefone),
+      origem: 'pagina_contato',
+    });
+
     // Redireciona para o WhatsApp com os dados preenchidos para resposta imediata
     const msg = `*Contato via Site EVI Advogados*%0A*Nome:* ${encodeURIComponent(formData.nome)}%0A*E-mail:* ${encodeURIComponent(formData.email)}%0A*Telefone:* ${encodeURIComponent(formData.telefone)}%0A*Assunto:* ${encodeURIComponent(formData.assunto)}%0A*Mensagem:* ${encodeURIComponent(formData.mensagem)}`;
     window.open(`https://wa.me/5511991390045?text=${msg}`, '_blank');

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { getAllBlogArticles } from '@/lib/blog-data';
 import { getAllPressArticles } from '@/lib/press-data';
 import { getBlogAiConfig } from '@/lib/blog-ai-actions';
+import AdminAnalyticsDashboard from '@/components/admin/AdminAnalyticsDashboard';
 
 export const dynamic = 'force-dynamic';
 
@@ -206,6 +207,9 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* Dashboard de Audiência e Acessos em Tempo Real (Google Analytics + Telemetria) */}
+        <AdminAnalyticsDashboard />
 
         {/* Guia Rápido do Live Editor */}
         <div className="bg-[#101b2e] border border-slate-800/90 rounded-2xl p-6 lg:p-8 space-y-4">

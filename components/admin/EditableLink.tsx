@@ -7,6 +7,7 @@ import { useAdminEditor } from './AdminAuthProvider';
 import { useSiteContent } from './SiteContentProvider';
 import { saveSiteContent } from '../../lib/site-content';
 import { Check, Edit2, Link2, ExternalLink, X } from 'lucide-react';
+import { trackWhatsAppClick, trackPhoneClick, trackEmailClick } from '../../lib/gtag';
 
 interface EditableLinkProps {
   page: string;
@@ -20,6 +21,7 @@ interface EditableLinkProps {
   title?: string;
   'aria-label'?: string;
   iconOnly?: boolean;
+  onClick?: (e: React.MouseEvent) => void;
   children?: React.ReactNode;
 }
 
@@ -35,6 +37,7 @@ export default function EditableLink({
   title,
   'aria-label': ariaLabel,
   iconOnly = false,
+  onClick,
   children,
 }: EditableLinkProps) {
   const { isAdmin, isEditing, setStatusMessage } = useAdminEditor();
@@ -76,6 +79,20 @@ export default function EditableLink({
     return children || label;
   };
 
+  const handleLinkClick = (e: React.MouseEvent) => {
+    // 1. Executa callback customizado se houver
+    if (onClick) onClick(e);
+
+    // 2. Telemetria automática de conversão para WhatsApp, Tel e Mailto
+    if (href.includes('wa.me') || href.includes('whatsapp')) {
+      trackWhatsAppClick(`${page}_${section}_${fieldKey}`, { href });
+    } else if (href.startsWith('tel:')) {
+      trackPhoneClick(href.replace('tel:', ''));
+    } else if (href.startsWith('mailto:')) {
+      trackEmailClick(href.replace('mailto:', ''));
+    }
+  };
+
   if (!isAdmin || !isEditing) {
     const content = renderContent();
     // Verifica se o href parece ser interno (começa com / e não é external URL completo)
@@ -83,14 +100,14 @@ export default function EditableLink({
     
     if (isInternal && (!target || target === '_self')) {
       return (
-        <Link href={href} className={className} rel={rel} title={title} aria-label={ariaLabel}>
+        <Link href={href} className={className} rel={rel} title={title} aria-label={ariaLabel} onClick={handleLinkClick}>
           {content}
         </Link>
       );
     }
     
     return (
-      <a href={href} className={className} target={target} rel={rel} title={title} aria-label={ariaLabel}>
+      <a href={href} className={className} target={target} rel={rel} title={title} aria-label={ariaLabel} onClick={handleLinkClick}>
         {content}
       </a>
     );
