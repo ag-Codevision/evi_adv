@@ -23,14 +23,21 @@ function loadEnv() {
 async function main() {
   const env = loadEnv();
   const apiKey = env.CRONJOB_API_KEY || process.env.CRONJOB_API_KEY;
-  const cronSecret = env.CRON_SECRET || 'c593749da9104553bbd4a708c03062c8d0710350ca4fac707f4e0ad9e653d4dc';
-  const targetUrl = `https://www.evi.adv.br/api/cron/auto-blog?key=${cronSecret}`;
+  const cronSecret = env.CRON_SECRET || process.env.CRON_SECRET;
 
   if (!apiKey) {
     console.error('❌ ERRO: CRONJOB_API_KEY não encontrada no arquivo .env!');
     console.log('👉 Adicione sua chave em .env como: CRONJOB_API_KEY=sua_chave_aqui');
     process.exit(1);
   }
+
+  if (!cronSecret) {
+    console.error('❌ ERRO: CRON_SECRET não encontrada no arquivo .env!');
+    console.log('👉 Adicione sua chave em .env como: CRON_SECRET=sua_chave_aqui');
+    process.exit(1);
+  }
+
+  const targetUrl = `https://www.evi.adv.br/api/cron/auto-blog?key=${cronSecret}`;
 
   console.log('🔍 Conectando à API do Cron-Job.org...');
 
@@ -87,7 +94,7 @@ async function main() {
         process.exit(1);
       }
       console.log('✅ Job atualizado com sucesso no Cron-Job.org!');
-      console.log(`🎯 URL de disparo: ${targetUrl}`);
+      console.log('🎯 URL de disparo: https://www.evi.adv.br/api/cron/auto-blog?key=***');
       console.log('⏰ Frequência: A cada 30 minutos (Horário de Brasília)');
     } else {
       console.log('✨ Criando novo cron job no Cron-Job.org...');
@@ -106,7 +113,7 @@ async function main() {
       }
       const createData = await createRes.json();
       console.log(`✅ Novo job criado com sucesso (Job ID: ${createData.jobId})!`);
-      console.log(`🎯 URL de disparo: ${targetUrl}`);
+      console.log('🎯 URL de disparo: https://www.evi.adv.br/api/cron/auto-blog?key=***');
       console.log('⏰ Frequência: A cada 30 minutos (Horário de Brasília)');
     }
   } catch (err) {
