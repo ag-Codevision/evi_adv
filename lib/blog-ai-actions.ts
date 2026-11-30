@@ -359,11 +359,13 @@ DIRETRIZES DE REDAÇÃO E ARQUITETURA DE CONTEÚDO (NOTA 100 SEO):
 6. EXTENSÃO E DENSIDADE:
    - Produza um artigo denso e substancial, com 900 a 1600 palavras de alto valor jurídico real. Não inclua tags <html> ou <body>.`;
 
+    const currentYear = new Date().getFullYear();
     const userPrompt = `Produza o artigo completo com base na seguinte diretriz estratégica:
 Tema/Pauta: "${chosenTheme}"
 Área/Eixo: "${selectedCategory.name}"
 Público-alvo: "${selectedCategory.targetAudience || 'Empresários, CFOs e Produtores Rurais'}"
 Palavras-chave primária e secundárias: ${(selectedCategory.keywords || []).join(', ')}
+Referência temporal: Estamos no ano de ${currentYear}. Caso mencione o cenário atual no título ou texto, utilize ${currentYear} (jamais cite anos passados como 2024 ou 2025 como se fossem o ano vigente).
 
 Retorne a resposta EXCLUSIVAMENTE em formato JSON puro, sem blocos markdown:
 {
