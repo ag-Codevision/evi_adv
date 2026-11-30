@@ -54,10 +54,20 @@ Retorne EXCLUSIVAMENTE em formato JSON puro:
   "seo_description": "Estratégias jurídicas para alongamento de crédito rural em perdas de safra."
 }`;
 
-  const modelCandidates = [
-    process.env.NVIDIA_MODEL || 'meta/llama-3.2-11b-vision-instruct',
+  const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  const DEPRECATED_MODELS = new Set([
     'meta/llama-3.2-11b-vision-instruct',
+    'meta/llama-3.2-90b-vision-instruct',
     'google/diffusiongemma-26b-a4b-it',
+    'meta/llama-3.3-70b-instruct',
+  ]);
+  const rawConfigured = process.env.NVIDIA_MODEL?.trim();
+  const configuredModel = rawConfigured && !DEPRECATED_MODELS.has(rawConfigured) ? rawConfigured : DEFAULT_MODEL;
+  const modelCandidates = [
+    configuredModel,
+    DEFAULT_MODEL,
+    'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'mistralai/mistral-large-4-1t-a52b',
   ];
   const uniqueModels = [...new Set(modelCandidates)];
 
@@ -68,7 +78,7 @@ Retorne EXCLUSIVAMENTE em formato JSON puro:
   for (const model of uniqueModels) {
     console.log(`  -> Tentando modelo da fila: ${model}...`);
     const c = new AbortController();
-    const timer = setTimeout(() => c.abort(), 45000);
+    const timer = setTimeout(() => c.abort(), 35000);
     try {
       const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
         method: 'POST',
@@ -84,6 +94,7 @@ Retorne EXCLUSIVAMENTE em formato JSON puro:
           ],
           temperature: 0.35,
           max_tokens: 3000,
+          chat_template_kwargs: { enable_thinking: false },
         }),
         signal: c.signal,
       });

@@ -377,30 +377,57 @@ Retorne a resposta EXCLUSIVAMENTE em formato JSON puro, sem blocos markdown:
   "seo_description": "Meta description persuasiva entre 135 e 155 caracteres com verbo de ação e gatilho de busca"
 }`;
 
-    // Fila inteligente de modelos com fallback automático
-    const configuredModel = process.env.NVIDIA_MODEL || 'meta/llama-3.2-11b-vision-instruct';
+    // Fila inteligente de modelos ativos na NVIDIA NIM com fallback automático
+    // Modelos descontinuados são ignorados automaticamente mesmo se ainda estiverem em NVIDIA_MODEL na Vercel
+    const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+    const DEPRECATED_NVIDIA_MODELS = new Set([
+      'meta/llama-3.2-11b-vision-instruct',
+      'meta/llama-3.2-90b-vision-instruct',
+      'google/diffusiongemma-26b-a4b-it',
+      'meta/llama-3.3-70b-instruct',
+    ]);
+    const rawConfiguredModel = process.env.NVIDIA_MODEL?.trim();
+    const configuredModel =
+      rawConfiguredModel && !DEPRECATED_NVIDIA_MODELS.has(rawConfiguredModel)
+        ? rawConfiguredModel
+        : DEFAULT_NVIDIA_MODEL;
+
+    if (rawConfiguredModel && DEPRECATED_NVIDIA_MODELS.has(rawConfiguredModel)) {
+      console.warn(
+        `[Blog IA] NVIDIA_MODEL configurado ("${rawConfiguredModel}") foi descontinuado; usando "${DEFAULT_NVIDIA_MODEL}".`
+      );
+    }
+
     const modelCandidates = [
       configuredModel,
-      'meta/llama-3.2-11b-vision-instruct',
-      'google/diffusiongemma-26b-a4b-it',
-      'meta/llama-3.2-90b-vision-instruct',
+      DEFAULT_NVIDIA_MODEL,
+      'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      'mistralai/mistral-large-4-1t-a52b',
     ].filter(Boolean);
 
     const uniqueModels = modelCandidates.filter((item, pos, self) => self.indexOf(item) === pos);
     let generated: any = null;
     let successfulModel = '';
     const failureLog: string[] = [];
+    // Reserva margem dentro do maxDuration=60s da Vercel para busca de imagens e persistência
+    const aiGenerationDeadline = Date.now() + 48000;
 
     console.log(`[Blog IA] Iniciando geração. Fila de modelos: ${uniqueModels.join(' -> ')}`);
 
     for (let i = 0; i < uniqueModels.length; i++) {
+      const remainingMs = aiGenerationDeadline - Date.now();
+      if (remainingMs < 5000) {
+        failureLog.push('Orçamento de tempo da função serverless quase esgotado');
+        break;
+      }
+
       const currentModel = uniqueModels[i];
       const modelStartTime = Date.now();
-      console.log(`[Blog IA] [${i + 1}/${uniqueModels.length}] Tentando modelo: ${currentModel}...`);
+      const attemptTimeoutMs = Math.min(30000, remainingMs);
+      console.log(`[Blog IA] [${i + 1}/${uniqueModels.length}] Tentando modelo: ${currentModel} (timeout ${Math.round(attemptTimeoutMs / 1000)}s)...`);
 
       const controller = new AbortController();
-      // Timeout de 40s por modelo para não deixar travar
-      const timeoutId = setTimeout(() => controller.abort(), 40000);
+      const timeoutId = setTimeout(() => controller.abort(), attemptTimeoutMs);
 
       try {
         const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
@@ -417,6 +444,8 @@ Retorne a resposta EXCLUSIVAMENTE em formato JSON puro, sem blocos markdown:
             ],
             temperature: 0.35,
             max_tokens: 3500,
+            // Desativa modo de raciocínio longo para receber o JSON diretamente em message.content
+            chat_template_kwargs: { enable_thinking: false },
           }),
           signal: controller.signal,
         });
@@ -448,7 +477,10 @@ Retorne a resposta EXCLUSIVAMENTE em formato JSON puro, sem blocos markdown:
         break; // Sucesso obtido! Sai da fila e prossegue para as imagens e banco
       } catch (modelErr: any) {
         clearTimeout(timeoutId);
-        const errMsg = modelErr?.name === 'AbortError' ? 'Timeout de 40s excedido' : modelErr?.message || 'Erro desconhecido';
+        const errMsg =
+          modelErr?.name === 'AbortError'
+            ? `Timeout de ${Math.round(attemptTimeoutMs / 1000)}s excedido`
+            : modelErr?.message || 'Erro desconhecido';
         console.warn(`[Blog IA] Modelo "${currentModel}" falhou (${errMsg}).`);
         failureLog.push(`${currentModel}: ${errMsg}`);
       }

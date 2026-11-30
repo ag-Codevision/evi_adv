@@ -1,6 +1,6 @@
 // Teste direto de conectividade: NVIDIA NIM API + Supabase
 const nvidiaKey = process.env.NVIDIA_API_KEY;
-const nvidiaModel = process.env.NVIDIA_MODEL || 'meta/llama-3.3-70b-instruct';
+const nvidiaModel = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 
@@ -25,6 +25,7 @@ async function testNvidia() {
           { role: 'user', content: 'Diga em uma frase por que a recuperação judicial é estratégica para empresas no agronegócio.' }
         ],
         max_tokens: 60,
+        chat_template_kwargs: { enable_thinking: false },
       }),
     });
 

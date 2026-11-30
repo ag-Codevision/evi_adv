@@ -4,7 +4,7 @@ import { fetchTopicImages } from '../lib/image-provider.mjs';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const supabaseSecret = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const nvidiaKey = process.env.NVIDIA_API_KEY;
-const nvidiaModel = process.env.NVIDIA_MODEL || 'meta/llama-3.2-90b-vision-instruct';
+const nvidiaModel = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
 
 console.log('--- INICIANDO MOTOR EDITORIAL IA (EVI ADVOGADOS) ---');
 
@@ -153,12 +153,20 @@ Entregue a resposta no formato JSON estrito com a seguinte estrutura (sem markdo
   "seo_description": "Meta description persuasiva até 155 caracteres"
 }`;
 
-  const configuredModel = process.env.NVIDIA_MODEL || 'meta/llama-3.2-11b-vision-instruct';
+  const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  const DEPRECATED_MODELS = new Set([
+    'meta/llama-3.2-11b-vision-instruct',
+    'meta/llama-3.2-90b-vision-instruct',
+    'google/diffusiongemma-26b-a4b-it',
+    'meta/llama-3.3-70b-instruct',
+  ]);
+  const rawConfigured = process.env.NVIDIA_MODEL?.trim();
+  const configuredModel = rawConfigured && !DEPRECATED_MODELS.has(rawConfigured) ? rawConfigured : DEFAULT_MODEL;
   const modelCandidates = [
     configuredModel,
-    'meta/llama-3.2-11b-vision-instruct',
-    'google/diffusiongemma-26b-a4b-it',
-    'meta/llama-3.2-90b-vision-instruct',
+    DEFAULT_MODEL,
+    'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    'mistralai/mistral-large-4-1t-a52b',
   ].filter(Boolean);
 
   const uniqueModels = [...new Set(modelCandidates)];
@@ -171,7 +179,7 @@ Entregue a resposta no formato JSON estrito com a seguinte estrutura (sem markdo
     console.log(`[Robô Editorial] [${i + 1}/${uniqueModels.length}] Tentando modelo: ${currentModel}...`);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 40000);
+    const timeoutId = setTimeout(() => controller.abort(), 35000);
 
     try {
       const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
@@ -188,6 +196,7 @@ Entregue a resposta no formato JSON estrito com a seguinte estrutura (sem markdo
           ],
           temperature: 0.35,
           max_tokens: 3500,
+          chat_template_kwargs: { enable_thinking: false },
         }),
         signal: controller.signal,
       });
